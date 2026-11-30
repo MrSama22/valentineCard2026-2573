@@ -48,3 +48,8 @@ export function useAdminFunnel(enabled: boolean) {
 export function usePrice() {
   return useQuery(orpc.payments.price.queryOptions());
 }
+
+/** Signed in: the price with the referral discount already applied. */
+export function useMyPrice(enabled: boolean) {
+  return useQuery({ ...orpc.payments.myPrice.queryOptions(), enabled });
+}

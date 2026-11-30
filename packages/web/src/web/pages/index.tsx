@@ -21,6 +21,7 @@ import {
   useCardStatus,
   useCheckout,
   useMyCards,
+  useMyPrice,
   usePrice,
   useReferralStatus,
   useSaveCard,
@@ -53,10 +54,18 @@ type Row = {
   smoothMotion: boolean;
   readAll: boolean;
   unlocked: boolean;
+  unlockedUntil?: string | Date | null;
   createdAt: string | Date;
 };
 
 const cop = (n: number) => `COP ${n.toLocaleString("es-CO")}`;
+
+/** A referral reward ends after its month: from then on the card is brand-only again. */
+function isUnlockedNow(row: { unlocked: boolean; unlockedUntil?: string | Date | null }) {
+  if (!row.unlocked) return false;
+  if (!row.unlockedUntil) return true;
+  return new Date(row.unlockedUntil).getTime() > Date.now();
+}
 
 function toDraft(row: Row): CardDraft {
   const photos = JSON.parse(row.photos) as string[];
@@ -462,6 +471,7 @@ function Editor({ userName }: { userName: string }) {
   const save = useSaveCard();
   const checkout = useCheckout();
   const price = usePrice();
+  const myPrice = useMyPrice(true);
 
   const [params] = useState(() => new URLSearchParams(window.location.search));
   const paidId = params.get("paid");
@@ -496,10 +506,13 @@ function Editor({ userName }: { userName: string }) {
     if (paidId) qc.invalidateQueries({ queryKey: ["projects"] });
   }, [paidId, qc]);
 
-  const unlocked = status.data?.unlocked ?? current?.unlocked ?? false;
+  const unlocked = status.data?.unlocked ?? (current ? isUnlockedNow(current) : false);
   const expiresAt = useMemo(() => {
     if (!current) return null;
-    return new Date(new Date(current.createdAt).getTime() + FREE_DAYS * 86400000);
+    const free = new Date(new Date(current.createdAt).getTime() + FREE_DAYS * 86400000);
+    if (!current.unlockedUntil) return free;
+    const until = new Date(current.unlockedUntil);
+    return until > free ? until : free;
   }, [current]);
   const expired = !unlocked && !!expiresAt && Date.now() > expiresAt.getTime();
 
@@ -748,7 +761,13 @@ function Editor({ userName }: { userName: string }) {
 
           {unlocked ? (
             <p className="inline-flex items-center gap-2 text-sm text-[#8E2433]">
-              <Check className="size-4" /> Desbloqueada: sin marca de agua y sin vencimiento.
+              <Check className="size-4" />{" "}
+              {current?.unlockedUntil
+                ? `Sin marca hasta el ${new Date(current.unlockedUntil).toLocaleDateString("es-CO", {
+                    day: "numeric",
+                    month: "long",
+                  })} por tus referidos.`
+                : "Desbloqueada: sin marca de agua y sin vencimiento."}
             </p>
           ) : expired ? (
             <p className="text-sm text-red-300">El link gratis venció. Desbloquéalo para volver a abrirlo.</p>
@@ -769,8 +788,21 @@ function Editor({ userName }: { userName: string }) {
                 <p className="font-medium">Quitar la marca y el vencimiento</p>
                 <p className="text-sm text-[#6E5A4E]">
                   Pago único en Mercado Pago
-                  {price.data ? `: ${cop(price.data.amountCop)}` : ""}
-                  {price.data?.launch ? ". Precio de lanzamiento." : "."}
+                  {(() => {
+                    const amount = myPrice.data?.amountCop ?? price.data?.amountCop;
+                    return amount === undefined ? "" : `: ${cop(amount)}`;
+                  })()}
+                  {myPrice.data?.discounted ? (
+                    <>
+                      {" "}
+                      <s className="opacity-60">
+                        {cop(myPrice.data.baseCop ?? 0)}
+                      </s>{" "}
+                      por tus referidos. Sin marca y sin vencimiento.
+                    </>
+                  ) : (
+                    ". Sin marca de agua y sin vencimiento."
+                  )}
                 </p>
               </div>
               <button
@@ -796,8 +828,10 @@ function Editor({ userName }: { userName: string }) {
         <div className="space-y-3 rounded-3xl border border-[#3B2A21]/15 bg-[#FFF6E6] p-6 font-sans">
           <p className="font-medium">Gana una carta sin marca</p>
           <p className="text-sm text-[#6E5A4E]">
-            Cuando 3 personas entren con tu link, creen su propia carta y la guarden, tus cartas se desbloquean sin
-            costo. Tienes {referral.data.count} de {referral.data.needed}.
+            {referral.data.count >= referral.data.needed
+              ? `Ya vas ${referral.data.count} de ${referral.data.needed}: una de tus cartas quedó ${referral.data.rewardDays} días sin marca.`
+              : `Con ${referral.data.discountAt} personas que entren con tu link, creen su carta y la guarden, desbloqueas con ${referral.data.discountPct}% de descuento. Con ${referral.data.needed} te llevas ${referral.data.rewardDays} días sin marca en una carta.`}{" "}
+            Tienes {referral.data.count} de {referral.data.needed}.
           </p>
           <button
             onClick={() => copy(refUrl, "ref")}

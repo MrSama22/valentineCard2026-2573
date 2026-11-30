@@ -11,9 +11,13 @@ import { MAX_PHOTOS, TEMPLATE_IDS } from "../../shared/templates";
 import { ACCENT_RE, FONT_IDS, LAYOUT_IDS, MAX_COUPONS, ORNAMENT_IDS, parseCoupons } from "../../shared/card-options";
 import {
   FREE_LINK_DAYS,
+  REFERRALS_DISCOUNT_AT,
   REFERRALS_NEEDED,
+  REFERRAL_DAYS,
+  REFERRAL_DISCOUNT,
+  isPaidOwner,
   referralCount,
-  unlockAllForOwner,
+  rewardReferralCard,
 } from "../lib/pricing";
 
 const MAX_PHOTO_CHARS = 400_000; // ~300 KB of base64 per photo after client-side compression
@@ -79,8 +83,9 @@ async function applyReferral(referredUserId: string, refBy: string | undefined) 
   if (existing) return;
 
   await db.insert(schema.referrals).values({ referrerId: refBy, referredUserId });
-  if ((await referralCount(refBy)) >= REFERRALS_NEEDED) {
-    await unlockAllForOwner(refBy, "referrals");
+  // One reward per owner: the fifth referral gives one card a month without the brand.
+  if ((await referralCount(refBy)) === REFERRALS_NEEDED) {
+    await rewardReferralCard(refBy);
   }
 }
 
@@ -131,8 +136,16 @@ export const projects = {
       if (!updated) throw new ORPCError("NOT_FOUND", { message: "Card not found" });
       row = updated;
     } else {
-      // A new card inherits unlocks the owner already earned through referrals.
-      const earned = (await referralCount(ownerId)) >= REFERRALS_NEEDED;
+      // Free plan: one card. A paid unlock (any approved payment) allows more.
+      const [mine] = await db
+        .select({ n: sql<number>`count(*)` })
+        .from(schema.projects)
+        .where(eq(schema.projects.ownerId, ownerId));
+      if ((mine?.n ?? 0) >= 1 && !(await isPaidOwner(ownerId))) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "El plan gratis incluye una carta. Desbloquea la tuya para crear más.",
+        });
+      }
       const [created] = await db
         .insert(schema.projects)
         .values({
@@ -140,8 +153,8 @@ export const projects = {
           ownerId,
           slug: slugify(),
           createdAt: now,
-          unlocked: earned,
-          unlockMethod: earned ? "referrals" : null,
+          unlocked: false,
+          unlockMethod: null,
         })
         .returning();
       row = created;
@@ -162,6 +175,9 @@ export const projects = {
   referralStatus: authed.handler(async ({ context }) => ({
     count: await referralCount(context.user.id),
     needed: REFERRALS_NEEDED,
+    discountAt: REFERRALS_DISCOUNT_AT,
+    discountPct: Math.round(REFERRAL_DISCOUNT * 100),
+    rewardDays: REFERRAL_DAYS,
     userId: context.user.id,
   })),
 
@@ -174,17 +190,29 @@ export const projects = {
         .from(schema.projects)
         .where(eq(schema.projects.slug, input.slug));
       if (!row) throw new ORPCError("NOT_FOUND");
-      const expired = !row.unlocked && Date.now() > expiresAt(row.createdAt).getTime();
-      if (expired) return { expired: true as const };
+      const now = Date.now();
+      const until = row.unlockedUntil ? row.unlockedUntil.getTime() : null;
+      const unlockedNow = row.unlocked && (until === null || until > now);
+      const freeUntil = expiresAt(row.createdAt).getTime();
+      // A referral reward keeps the link alive past the free week.
+      const visibleUntil = until !== null && until > freeUntil ? until : freeUntil;
+      if (!unlockedNow && now > visibleUntil) return { expired: true as const };
+
+      // Paid design pieces are configured in the editor but only show on an
+      // unlocked card; the rest of the letter always renders.
+      const premiumHidden = !unlockedNow;
+      const coupons = parseCoupons(row.coupons);
       return {
         expired: false as const,
-        showBrand: !row.unlocked,
+        showBrand: premiumHidden,
+        premiumHidden,
+        unlockedUntil: row.unlockedUntil,
         blocks: resolveBlocks(row.blocks, {
           specialDate: row.specialDate,
           togetherSince: row.togetherSince,
           musicUrl: row.musicUrl,
           photos: (JSON.parse(row.photos) as string[]).length,
-          coupons: parseCoupons(row.coupons).length,
+          coupons: coupons.length,
         }),
         senderName: row.senderName,
         recipientName: row.recipientName,
@@ -196,11 +224,11 @@ export const projects = {
         countdown: row.countdown,
         hearts: row.hearts,
         togetherSince: row.togetherSince,
-        coupons: parseCoupons(row.coupons),
+        coupons,
         photoLayout: row.photoLayout,
         fontStyle: row.fontStyle,
-        ornament: row.ornament,
-        ambientSound: row.ambientSound,
+        ornament: premiumHidden ? "ninguno" : row.ornament,
+        ambientSound: premiumHidden ? false : row.ambientSound,
         smoothMotion: row.smoothMotion,
         readAll: row.readAll,
         accent: row.accent,
@@ -224,11 +252,17 @@ export const projects = {
     .input(z.object({ id: z.string() }))
     .handler(async ({ input, context }) => {
       const [row] = await db
-        .select({ unlocked: schema.projects.unlocked, slug: schema.projects.slug })
+        .select({
+          unlocked: schema.projects.unlocked,
+          unlockedUntil: schema.projects.unlockedUntil,
+          slug: schema.projects.slug,
+        })
         .from(schema.projects)
         .where(and(eq(schema.projects.id, input.id), eq(schema.projects.ownerId, context.user.id)));
       if (!row) throw new ORPCError("NOT_FOUND");
-      return row;
+      const active =
+        row.unlocked && (!row.unlockedUntil || row.unlockedUntil.getTime() > Date.now());
+      return { unlocked: active, unlockedUntil: row.unlockedUntil, slug: row.slug };
     }),
 };
 

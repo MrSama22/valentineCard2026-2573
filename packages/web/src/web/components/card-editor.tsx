@@ -1,4 +1,4 @@
-import { Check, Heart, RotateCcw } from "lucide-react";
+import { Check, Heart, Lock, RotateCcw } from "lucide-react";
 import { TEMPLATES, TEMPLATE_IDS } from "../../shared/templates";
 import { FONT_IDS, FONTS, ORNAMENTS, ORNAMENT_IDS } from "../../shared/card-options";
 import type { CardDraft } from "../lib/draft";
@@ -6,21 +6,35 @@ import { Choice } from "./letter";
 
 export { EMPTY_DRAFT, COUPON_IDEAS, type CardDraft } from "../lib/draft";
 
+/** Marks a design choice that only shows once the card is unlocked. */
+function PremiumTag() {
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-[#D9A441]/60 bg-[#D9A441]/10 px-2 py-0.5 align-middle text-[10px] uppercase tracking-wide text-[#8E2433]">
+      <Lock className="size-3" /> Prepago
+    </span>
+  );
+}
+
 function Toggle({
   label,
   hint,
   checked,
+  premium,
   onChange,
 }: {
   label: string;
   hint: string;
   checked: boolean;
+  premium?: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[#3B2A21]/15 bg-[#FFF6E6] px-4 py-3">
       <span>
-        <span className="block text-sm text-[#3B2A21]">{label}</span>
+        <span className="block text-sm text-[#3B2A21]">
+          {label}
+          {premium && <PremiumTag />}
+        </span>
         <span className="block text-xs text-[#6E5A4E]">{hint}</span>
       </span>
       <input
@@ -49,6 +63,10 @@ export function StyleDrawer({ draft, onChange }: { draft: CardDraft; onChange: (
 
   return (
     <div className="space-y-8 font-sans">
+      <p className="rounded-2xl border border-dashed border-[#D9A441]/60 bg-[#D9A441]/5 px-4 py-3 text-sm text-[#6E5A4E]">
+        Lo marcado como <span className="text-[#8E2433]">Prepago</span> se configura libremente y se ve en tu
+        vista previa; en el link compartido aparece cuando desbloqueas la carta.
+      </p>
       <section className="space-y-3">
         <h3 className="text-sm text-[#6E5A4E]">Tema</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -143,7 +161,10 @@ export function StyleDrawer({ draft, onChange }: { draft: CardDraft; onChange: (
                     <Heart className="size-6 text-[#6E5A4E]" />
                   </span>
                 )}
-                <span className="text-sm text-[#3B2A21]">{o.label}</span>
+                <span className="text-center text-sm text-[#3B2A21]">
+                  {o.label}
+                  {o.src && <PremiumTag />}
+                </span>
                 {active && (
                   <span className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-[#8E2433] text-[#FFF6E6]">
                     <Check className="size-3.5" />
@@ -173,6 +194,7 @@ export function StyleDrawer({ draft, onChange }: { draft: CardDraft; onChange: (
           label="Sonido de sala"
           hint="Lluvia y fuego suave. Suena solo si tu persona lo activa."
           checked={draft.ambientSound}
+          premium
           onChange={(v) => set("ambientSound", v)}
         />
         <Toggle

@@ -23,6 +23,8 @@ export const projects = sqliteTable(
     photos: text("photos").notNull().default("[]"), // JSON array of data URLs, max 20
     unlocked: integer("unlocked", { mode: "boolean" }).notNull().default(false),
     unlockMethod: text("unlock_method"), // "mercadopago" | "referrals" | null
+    /** When the brand comes back. Null with unlocked=true means forever. */
+    unlockedUntil: integer("unlocked_until", { mode: "timestamp" }),
     template: text("template").notNull().default("noche"), // noche | crema | rojo
     musicUrl: text("music_url"), // Spotify or YouTube link, validated by shared/music.ts
     sealed: integer("sealed", { mode: "boolean" }).notNull().default(true), // envelope to open first

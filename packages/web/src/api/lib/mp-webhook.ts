@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../database";
 import * as schema from "../database/schema";
 import { fetchPayment, verifySignature } from "./mercadopago";
-import { unlockAllForOwner } from "./pricing";
+import { unlockProject } from "./pricing";
 
 /**
  * Mercado Pago webhook. Rejects unsigned requests, then re-fetches the payment
@@ -60,6 +60,7 @@ export async function mercadoPagoWebhook(c: Context) {
     .update(schema.payments)
     .set({ status: "approved", mpPaymentId: String(mp.id) })
     .where(eq(schema.payments.id, attempt.id));
-  await unlockAllForOwner(attempt.ownerId, "mercadopago");
+  // Only the card that was paid for. Other cards keep their own plan.
+  await unlockProject(attempt.projectId, "mercadopago", null);
   return c.json({ received: true }, 200);
 }

@@ -108,6 +108,11 @@ export default function CardPage() {
         )}
       </div>
       <MusicPlayer musicUrl={data.musicUrl} accent={palette.accent} />
+      {data.premiumHidden && (
+        <p className="absolute inset-x-0 bottom-4 z-10 mx-auto max-w-sm px-6 text-center font-sans text-xs text-[#6E5A4E]/80">
+          Carta en plan gratis: el adorno, el sonido de sala y la marca se quitan cuando se desbloquea.
+        </p>
+      )}
     </main>
   );
 }
