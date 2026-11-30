@@ -6,13 +6,18 @@ const INK = "#3B2A21";
 const FLAP_CLIP = "polygon(0 0, 100% 0, 50% 100%)";
 const FLAP_HEIGHT = "56%";
 
-function paper(tone: string) {
-  return {
-    backgroundColor: tone,
-    backgroundImage: "url(/textures/paper-cream.jpg)",
-    backgroundSize: "cover",
-    backgroundBlendMode: "multiply" as const,
-  };
+/** Same smooth ivory cardstock as the card's envelope. */
+const PAPER_BODY = "linear-gradient(160deg, #F8F0DC 0%, #ECDFC4 100%)";
+const PAPER_FLAP = "linear-gradient(180deg, #FCF5E4 0%, #F0E3CC 100%)";
+
+/** Crease along the two folded edges of the flap, so the V reads on smooth paper. */
+function FlapCrease() {
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+      <line x1="0" y1="0" x2="50" y2="100" stroke="rgba(120,90,55,0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      <line x1="100" y1="0" x2="50" y2="100" stroke="rgba(120,90,55,0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
 }
 
 /**
@@ -72,42 +77,38 @@ export function HeroEnvelope({ onOpen }: { onOpen: () => void }) {
             </div>
           </div>
 
-          {/* envelope body with paper grain */}
+          {/* envelope body: smooth ivory cardstock */}
           <div
-            className="absolute inset-0 overflow-hidden rounded-b-2xl shadow-[0_40px_80px_-25px_rgba(59,42,33,0.55)]"
-            style={paper("#F5E3D7")}
+            className="absolute inset-0 overflow-hidden rounded-[5px]"
+            style={{
+              background: PAPER_BODY,
+              boxShadow:
+                "inset 0 0 0 1px rgba(120,90,55,0.14), inset 0 1px 0 rgba(255,255,255,0.7), 0 40px 80px -25px rgba(59,42,33,0.4)",
+            }}
           >
-            <div aria-hidden className="paper-fiber absolute inset-0 opacity-70 mix-blend-multiply" />
-            <div aria-hidden className="paper-grain absolute inset-0 opacity-60" />
-            {/* lower V-folds */}
+            {/* creases from the corners to the seal */}
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(to top right, transparent 49.5%, rgba(142,36,51,0.14) 50%, transparent 51%), linear-gradient(to top left, transparent 49.5%, rgba(142,36,51,0.14) 50%, transparent 51%)",
+                  "linear-gradient(to top right, transparent 49.7%, rgba(120,90,55,0.12) 50%, transparent 50.3%), linear-gradient(to top left, transparent 49.7%, rgba(120,90,55,0.12) 50%, transparent 50.3%)",
               }}
             />
-            <div className="absolute inset-x-0 top-0 h-px bg-[#8E2433]/25" />
           </div>
 
           {/* top flap: same base as the body so the open flap lines up corner to corner */}
           <div
             className="absolute inset-x-0 top-0 origin-top transition-transform duration-[900ms] ease-in-out"
             style={{
-              ...paper("#E9CDBD"),
               height: FLAP_HEIGHT,
               clipPath: FLAP_CLIP,
+              background: PAPER_FLAP,
               transform: opening ? "rotateX(180deg)" : "rotateX(0deg)",
               transformOrigin: "top",
-              filter: "drop-shadow(0 6px 8px rgba(59,42,33,0.22))",
+              filter: "drop-shadow(0 10px 12px rgba(92,64,38,0.16))",
             }}
           >
-            <div aria-hidden className="paper-fiber absolute inset-0 opacity-70 mix-blend-multiply" />
-            <div className="absolute inset-x-0 top-0 h-px bg-white/70" />
-            <div
-              className="absolute inset-x-0 top-px h-6 opacity-40"
-              style={{ background: "linear-gradient(to bottom, rgba(142,36,51,0.16), transparent)" }}
-            />
+            <FlapCrease />
           </div>
 
           {/* wax seal with a slow pulse */}

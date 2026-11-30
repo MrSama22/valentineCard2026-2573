@@ -25,14 +25,18 @@ const MUTED = "#6E5A4E";
 const FLAP_CLIP = "polygon(0 0, 100% 0, 50% 100%)";
 const FLAP_HEIGHT = "56%";
 
-/** Envelope paper: a blush tone multiplied over the cream cardstock, so it reads as cream paper, not pink. */
-function paper(tone: string) {
-  return {
-    backgroundColor: tone,
-    backgroundImage: "url(/textures/paper-cream.jpg)",
-    backgroundSize: "cover",
-    backgroundBlendMode: "multiply" as const,
-  };
+/** Smooth ivory cardstock like the reference envelope: no photo texture, just a soft gradient. */
+const PAPER_BODY = "linear-gradient(160deg, #F8F0DC 0%, #ECDFC4 100%)";
+const PAPER_FLAP = "linear-gradient(180deg, #FCF5E4 0%, #F0E3CC 100%)";
+
+/** Crease along the two folded edges of the flap, so the V reads on smooth paper. */
+function FlapCrease() {
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+      <line x1="0" y1="0" x2="50" y2="100" stroke="rgba(120,90,55,0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      <line x1="100" y1="0" x2="50" y2="100" stroke="rgba(120,90,55,0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
 }
 
 /**
@@ -107,53 +111,39 @@ export function SealedGate({
         >
           {/* envelope body: the sheet the letter rests on */}
           <div
-            className="absolute inset-0 overflow-hidden rounded-b-2xl shadow-[0_34px_60px_-24px_rgba(59,42,33,0.55)]"
-            style={paper("#F5E3D7")}
+            className="absolute inset-0 overflow-hidden rounded-[5px] shadow-[0_30px_55px_-22px_rgba(74,52,32,0.5)]"
+            style={{
+              background: PAPER_BODY,
+              boxShadow:
+                "inset 0 0 0 1px rgba(120,90,55,0.14), inset 0 1px 0 rgba(255,255,255,0.7), 0 30px 55px -22px rgba(74,52,32,0.45)",
+            }}
           >
-            <div className="paper-fiber absolute inset-0 opacity-70 mix-blend-multiply" />
-            <div className="paper-grain absolute inset-0 opacity-60" />
-            {/* V-folds on the lower half */}
+            {/* creases from the corners to the seal, like the back of a real envelope */}
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(to top right, transparent 49.5%, rgba(142,36,51,0.14) 50%, transparent 51%), linear-gradient(to top left, transparent 49.5%, rgba(142,36,51,0.14) 50%, transparent 51%)",
+                  "linear-gradient(to top right, transparent 49.7%, rgba(120,90,55,0.12) 50%, transparent 50.3%), linear-gradient(to top left, transparent 49.7%, rgba(120,90,55,0.12) 50%, transparent 50.3%)",
               }}
             />
-            {/* fold line where the flap meets the body */}
-            <div className="absolute inset-x-0 top-0 h-px bg-[#8E2433]/25" />
           </div>
 
           {/* flap: lifts on its top edge once the seal cracks */}
           <div
             className="absolute inset-x-0 top-0 origin-top"
             style={{
-              ...paper("#E9CDBD"),
               height: FLAP_HEIGHT,
               clipPath: FLAP_CLIP,
+              background: PAPER_FLAP,
               transform: phase === "closed" || phase === "cracking" ? "rotateX(0deg)" : "rotateX(180deg)",
               transformOrigin: "top",
               transition: `transform ${FLAP_MS}ms cubic-bezier(0.45, 0, 0.2, 1)`,
-              filter: "drop-shadow(0 6px 8px rgba(59,42,33,0.22))",
+              // the shadow follows the V, so the flap reads as a folded layer
+              filter: "drop-shadow(0 10px 12px rgba(92,64,38,0.16))",
             }}
           >
-            <div className="paper-fiber absolute inset-0 opacity-70 mix-blend-multiply" />
-            {/* soft crease along the fold */}
-            <div className="absolute inset-x-0 top-0 h-px bg-white/70" />
-            <div
-              className="absolute inset-x-0 top-px h-6 opacity-40"
-              style={{ background: "linear-gradient(to bottom, rgba(142,36,51,0.16), transparent)" }}
-            />
+            <FlapCrease />
           </div>
-
-          {/* rose sprig resting on the envelope's lower corner */}
-          <img
-            src="/ornaments/rosa.png"
-            alt=""
-            aria-hidden
-            draggable={false}
-            className="pointer-events-none absolute -bottom-7 -left-5 z-20 w-20 -rotate-12 select-none drop-shadow-[0_12px_18px_rgba(59,42,33,0.25)] sm:w-24"
-          />
 
           {/* wax seal: shakes, then splits apart */}
           <img
@@ -161,7 +151,7 @@ export function SealedGate({
             alt=""
             aria-hidden
             draggable={false}
-            className={`absolute left-1/2 size-[72px] -translate-x-1/2 -translate-y-1/2 select-none drop-shadow-[0_8px_10px_rgba(59,42,33,0.4)] transition-all duration-500 ease-in ${
+            className={`absolute left-1/2 size-20 -translate-x-1/2 -translate-y-1/2 select-none drop-shadow-[0_8px_10px_rgba(59,42,33,0.45)] transition-all duration-500 ease-in ${
               phase === "closed"
                 ? "group-hover:scale-105 motion-safe:animate-[seal-pulse_3s_ease-in-out_infinite]"
                 : phase === "cracking"
