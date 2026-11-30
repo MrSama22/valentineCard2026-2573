@@ -2,7 +2,11 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../database";
 import * as schema from "../database/schema";
 
-export const LAUNCH_PRICE_COP = 14900;
+// PRICE_COP lets a real test payment cost whatever you set in the environment,
+// without editing code. Unset or invalid = the normal launch price.
+const envPriceCop = Number(process.env.PRICE_COP);
+export const LAUNCH_PRICE_COP =
+  Number.isFinite(envPriceCop) && envPriceCop > 0 ? envPriceCop : 14900;
 export const STANDARD_PRICE_COP = 19900;
 export const LAUNCH_LIMIT = 100;
 export const FREE_LINK_DAYS = 7;
