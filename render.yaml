@@ -1,0 +1,40 @@
+# Render Blueprint — Carta Digital
+# New → Blueprint → conecta MrSama22/valentineCard2026-2573 → Apply.
+services:
+  - type: web
+    name: carta-digital
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    # Bun está disponible porque el repo trae bun.lock (y .bun-version lo fija).
+    buildCommand: bun install --frozen-lockfile && bun run build:web
+    startCommand: bun packages/web/src/__server.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BUN_VERSION
+        value: 1.3.14
+      # Cambia a "google" solo cuando GOOGLE_CLIENT_ID/SECRET estén puestos.
+      - key: VITE_AUTH_MODE
+        value: google
+      # URL pública del servicio, sin slash final (ej. https://carta-digital.onrender.com).
+      - key: WEBSITE_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      # Turso (Dashboard → Database → copy URL y token).
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_WEBHOOK_SECRET
+        sync: false
