@@ -506,7 +506,7 @@ function FotosBlock({ ctx }: { ctx: Ctx }) {
         <span className="text-sm" style={{ color: pal.muted }}>
           Acomodo
         </span>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2">
           {LAYOUT_IDS.map((id) => (
             <Choice key={id} active={value.photoLayout === id} onClick={() => set({ photoLayout: id })}>
               <span className="block text-[var(--ink)]">{LAYOUTS[id].label}</span>
@@ -644,7 +644,10 @@ function CuponesBlock({ ctx }: { ctx: Ctx }) {
       {coupons.length > 0 && (
         <ul className="space-y-2">
           {coupons.map((c, i) => (
-            <li key={i} className="grid gap-2 rounded-xl border border-[var(--line)] bg-[var(--field)] p-3 sm:grid-cols-[1fr_1.4fr_auto]">
+            <li
+              key={i}
+              className="relative space-y-2 rounded-xl border border-[var(--line)] bg-[var(--field)] p-3 pr-11"
+            >
               <input
                 className={inputClass}
                 aria-label={`Título del cupón ${i + 1}`}
@@ -665,7 +668,7 @@ function CuponesBlock({ ctx }: { ctx: Ctx }) {
                 type="button"
                 aria-label={`Quitar cupón ${i + 1}`}
                 onClick={() => set({ coupons: coupons.filter((_, j) => j !== i) })}
-                className="justify-self-end self-center rounded-full p-2 text-[var(--muted)] hover:text-[var(--ink)]"
+                className="absolute right-1.5 top-1.5 rounded-full p-2 text-[var(--muted)] hover:text-[var(--ink)]"
               >
                 <X className="size-4" />
               </button>
