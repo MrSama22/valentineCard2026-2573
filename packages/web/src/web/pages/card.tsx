@@ -84,9 +84,14 @@ export default function CardPage() {
 
   return (
     <main
-      className="relative flex min-h-screen items-center justify-center px-5 py-12"
-      style={{ background: palette.page }}
+      className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12"
+      style={{ background: "#F6EADB" }}
     >
+      {/* warm paper glow behind the letter, same light as the landing */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(217,164,65,0.22),transparent_62%)]"
+      />
       {data.hearts && data.smoothMotion && <HeartRain color={palette.accent} />}
       <div className="relative z-10 w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
         {data.sealed ? (

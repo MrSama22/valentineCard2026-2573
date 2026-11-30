@@ -14,8 +14,8 @@ export const FONT_IDS = ["serif", "manuscrita", "moderna"] as const;
 export type FontId = (typeof FONT_IDS)[number];
 
 export const FONTS: Record<FontId, { label: string; display: string; body: string }> = {
-  serif: { label: "Clásica", display: "'Fraunces', serif", body: "'Fraunces', serif" },
-  manuscrita: { label: "Manuscrita", display: "'Dancing Script', cursive", body: "'Fraunces', serif" },
+  serif: { label: "Clásica", display: "'Cormorant Garamond', Georgia, serif", body: "'Lora', Georgia, serif" },
+  manuscrita: { label: "Manuscrita", display: "'Dancing Script', cursive", body: "'Lora', Georgia, serif" },
   moderna: { label: "Moderna", display: "'DM Sans', sans-serif", body: "'DM Sans', sans-serif" },
 };
 

@@ -36,7 +36,7 @@ export const EMPTY_DRAFT: CardDraft = {
   recipientName: "",
   specialDate: "",
   message: "",
-  template: "noche",
+  template: "crema",
   musicUrl: "",
   sealed: true,
   countdown: true,

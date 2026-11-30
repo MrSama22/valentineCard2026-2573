@@ -628,14 +628,18 @@ function Editor({ userName }: { userName: string }) {
 
   return (
     <div className="space-y-8 pb-28">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl">Hola, {userName.split(" ")[0]}</h1>
-          <p className="font-sans text-sm text-[#6E5A4E]">Arma tu carta pieza por pieza y guárdala.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#3B2A21]/15 pb-5">
+        <div className="space-y-2">
+          <p className="font-2l-sans flex items-center gap-3 text-[11px] uppercase tracking-[0.28em] text-[#8E2433]">
+            <span aria-hidden className="h-px w-8 bg-current opacity-50" />
+            Tu carta
+          </p>
+          <h1 className="font-2l-serif text-4xl leading-none sm:text-5xl">Hola, {userName.split(" ")[0]}</h1>
+          <p className="font-2l-sans text-sm text-[#6E5A4E]">Arma tu carta pieza por pieza y guárdala.</p>
         </div>
         <button
           onClick={newCard}
-          className="inline-flex items-center gap-2 rounded-full border border-[#3B2A21]/15 px-4 py-2 font-sans text-sm hover:bg-[#8E2433]/5"
+          className="font-2l-sans inline-flex items-center gap-2 rounded-full border border-[#8E2433]/50 px-4 py-2 text-sm text-[#8E2433] hover:bg-[#8E2433]/5"
         >
           <Plus className="size-4" /> Nueva carta
         </button>
@@ -703,7 +707,11 @@ function Editor({ userName }: { userName: string }) {
       </section>
 
       {styleOpen && (
-        <section ref={styleRef} className="scroll-mt-6 rounded-3xl border border-[#3B2A21]/15 bg-[#FFF6E6] p-5 sm:p-7">
+        <section ref={styleRef} className="scroll-mt-6 rounded-3xl border border-[#3B2A21]/15 bg-[#FFF9F0] p-5 sm:p-7">
+          <div className="mb-5 flex items-center gap-3 border-b border-[#3B2A21]/15 pb-3">
+            <img src="/ornaments/rosa.png" alt="" aria-hidden className="w-10 -rotate-6 drop-shadow-[0_6px_10px_rgba(59,42,33,0.18)]" />
+            <p className="font-2l-serif text-2xl leading-none">Estilo de la carta</p>
+          </div>
           <StyleDrawer draft={draft} onChange={changeDraft} />
         </section>
       )}

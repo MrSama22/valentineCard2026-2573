@@ -60,10 +60,10 @@ function countdownLabel(days: number): string {
 
 const TILTS = [-3, 2.5, -1.5, 3.5, -2, 1.5];
 
-/** Paper under the card: cream for light themes, plum for dark ones. Multiplied with the theme color. */
+/** Paper under the card: a light tooth for light themes, plum grain for dark ones. Multiplied with the theme color. */
 export function paperFor(pal: TemplatePalette) {
   if (pal.plain) return "none";
-  return pal.dark ? "url(/textures/paper-plum.jpg)" : "url(/textures/paper-cream.jpg)";
+  return pal.dark ? "url(/textures/paper-plum.jpg)" : "url(/textures/paper-grain.png)";
 }
 
 /** The message, word by word, unless the sender chose to show everything at once. */
@@ -839,7 +839,7 @@ export function Letter({ value, mode, onChange, showBrand = false }: LetterProps
       style={{
         backgroundColor: pal.bg,
         backgroundImage: paperFor(pal),
-        backgroundSize: "cover",
+        backgroundSize: pal.dark ? "cover" : "512px 512px",
         backgroundBlendMode: "multiply",
         color: pal.fg,
         borderColor: `${pal.fg}1f`,
@@ -855,7 +855,7 @@ export function Letter({ value, mode, onChange, showBrand = false }: LetterProps
     >
       <div
         className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: pal.accent, opacity: 0.28 }}
+        style={{ background: pal.accent, opacity: pal.dark ? 0.28 : 0.12 }}
       />
       {!edit && value.ambientSound && <AmbientSound color={pal.accent} />}
 

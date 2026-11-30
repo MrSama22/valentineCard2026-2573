@@ -13,6 +13,7 @@ const DEMO = {
   message: "Eres la parte más bonita de cada día.\nGracias por caminar conmigo, incluso cuando el camino es largo.",
   photos: [] as string[],
   togetherSince: "2024-02-14",
+  ornament: "rosa",
   coupons: [
     { title: "Masaje de 20 minutos", detail: "Yo pongo las manos, tú eliges la música" },
     { title: "Cena sorpresa", detail: "Yo cocino, tú solo llegas" },
@@ -24,7 +25,7 @@ const DEMO = {
  * Uses demo data only. Shows the free version with the brand mark.
  */
 export function ExampleModal({ onClose }: { onClose: () => void }) {
-  const palette = TEMPLATES.noche;
+  const palette = TEMPLATES.crema;
 
   useEffect(() => {
     track("example_opened");
@@ -43,9 +44,9 @@ export function ExampleModal({ onClose }: { onClose: () => void }) {
       open
       aria-modal="true"
       aria-label="Ejemplo de carta"
-      className="m-0 h-dvh max-h-none w-full max-w-none border-0 p-0 text-[#3B2A21] fixed inset-0 z-50 overflow-y-auto bg-[#FFF6E6]/90 backdrop-blur-sm"
+      className="m-0 h-dvh max-h-none w-full max-w-none border-0 p-0 text-[#3B2A21] fixed inset-0 z-50 overflow-y-auto bg-[#F6EADB]/95 backdrop-blur-sm"
     >
-      <div className="sticky top-0 z-20 flex items-center justify-between bg-[#FFF6E6]/70 px-5 py-4 font-sans backdrop-blur">
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#3B2A21]/10 bg-[#F6EADB]/85 px-5 py-4 font-2l-sans backdrop-blur">
         <p className="text-sm text-[#6E5A4E]">Así se ve una carta. Esta es de ejemplo.</p>
         <button
           type="button"
@@ -56,15 +57,12 @@ export function ExampleModal({ onClose }: { onClose: () => void }) {
           <X className="size-5" />
         </button>
       </div>
-      <div className="relative mx-auto max-w-xl px-4 pb-16 pt-4">
-        <div
-          className="relative overflow-hidden rounded-[2rem] border border-[#3B2A21]/15 p-4 shadow-2xl sm:p-6"
-          style={{ background: palette.page }}
-        >
+      <div className="relative mx-auto max-w-xl px-4 pb-16 pt-24 sm:pt-28">
+        <div className="relative">
           <HeartRain color={palette.accent} contained />
           <div className="relative z-10 pb-20">
             <SealedGate recipientName={DEMO.recipientName} senderName={DEMO.senderName} palette={palette}>
-              <CardView {...DEMO} template="noche" countdown showBrand />
+              <CardView {...DEMO} template="crema" countdown showBrand />
             </SealedGate>
           </div>
           <MusicPlayer musicUrl={null} accent={palette.accent} contained />
