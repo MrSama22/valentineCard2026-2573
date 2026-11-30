@@ -648,20 +648,25 @@ function Editor({ userName }: { userName: string }) {
       </div>
 
       {rows.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 font-sans text-sm">
-          {rows.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => pick(r)}
-              className={`shrink-0 rounded-full border px-4 py-1.5 transition ${
-                r.id === selectedId
-                  ? "border-[#8E2433] bg-[#8E2433]/15 text-[#3B2A21]"
-                  : "border-[#3B2A21]/15 text-[#6E5A4E] hover:text-[#8E2433]"
-              }`}
-            >
-              Para {r.recipientName}
-            </button>
-          ))}
+        <div className="space-y-2">
+          <p className="font-2l-sans text-[11px] uppercase tracking-[0.28em] text-[#8E2433]">
+            Cartas guardadas
+          </p>
+          <div className="flex gap-2 overflow-x-auto pb-1 font-sans text-sm">
+            {rows.map((r) => (
+              <button
+                key={r.id}
+                onClick={() => pick(r)}
+                className={`shrink-0 rounded-full border px-4 py-1.5 transition ${
+                  r.id === selectedId
+                    ? "border-[#8E2433] bg-[#8E2433]/15 text-[#3B2A21]"
+                    : "border-[#3B2A21]/15 text-[#6E5A4E] hover:text-[#8E2433]"
+                }`}
+              >
+                Para {r.recipientName}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
