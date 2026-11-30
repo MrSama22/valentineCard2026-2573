@@ -1,10 +1,15 @@
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { expo } from "@better-auth/expo";
 import { runableManagedAuth } from "@runablehq/managed-auth/server";
 import { db } from "./database";
 
-export const auth = betterAuth({
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+/** Outside Runable, a Google OAuth client replaces the platform's managed sign-in. */
+const useGoogle = Boolean(googleClientId && googleClientSecret);
+
+const base: BetterAuthOptions = {
   basePath: "/api/auth",
   baseURL: process.env.WEBSITE_URL,
   database: drizzleAdapter(db, { provider: "sqlite" }),
@@ -19,11 +24,23 @@ export const auth = betterAuth({
       role: { type: "string", defaultValue: "user", input: false },
     },
   },
-  plugins: [
-    ...runableManagedAuth({
-      applicationId: process.env.APPLICATION_ID!,
-      issuer: process.env.VITE_RUNABLE_AUTH_ISSUER!,
-    }),
-    expo(),
-  ],
-});
+};
+
+export const auth = useGoogle
+  ? betterAuth({
+      ...base,
+      socialProviders: {
+        google: { clientId: googleClientId!, clientSecret: googleClientSecret! },
+      },
+      plugins: [expo()],
+    })
+  : betterAuth({
+      ...base,
+      plugins: [
+        ...runableManagedAuth({
+          applicationId: process.env.APPLICATION_ID!,
+          issuer: process.env.VITE_RUNABLE_AUTH_ISSUER!,
+        }),
+        expo(),
+      ],
+    });

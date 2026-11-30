@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Check, Copy, Eye, Heart, Loader2, LogOut, Lock, Plus, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { authClient } from "../lib/auth";
+import { authClient, signInWithGoogle } from "../lib/auth";
 import { track } from "../lib/analytics";
 import { CardView, HeartRain, draftToCardViewProps } from "../components/card-view";
 import { StyleDrawer } from "../components/card-editor";
@@ -173,9 +173,11 @@ function Landing() {
   async function signIn() {
     setBusy(true);
     setError(null);
-    const result = await authClient.managedAuth.signIn({ provider: "google" });
+    const result = await signInWithGoogle();
     setBusy(false);
-    if (result.error && result.error.code !== "POPUP_CLOSED") setError(result.error.message);
+    if (result.error && result.error.code !== "POPUP_CLOSED") {
+      setError(result.error.message ?? "No pudimos entrar con Google. Intenta de nuevo.");
+    }
   }
 
   const openExample = useCallback(() => setExample(true), []);
