@@ -20,12 +20,18 @@ export function parseMusicUrl(raw: string | null | undefined): MusicEmbed | null
   const host = url.hostname.replace(/^www\./, "");
 
   if (host === "open.spotify.com") {
-    const m = url.pathname.match(/^\/(track|album|playlist|episode)\/([A-Za-z0-9]+)/);
-    if (!m) return null;
-    const compact = m[1] === "track" || m[1] === "episode";
+    // Links copied from the app can carry a locale (/intl-es/) or come as embeds (/embed/), so look
+    // for the first known segment instead of matching the path from the start.
+    const segments = url.pathname.split("/").filter(Boolean);
+    const index = segments.findIndex((s) => ["track", "album", "playlist", "episode"].includes(s.toLowerCase()));
+    if (index === -1) return null;
+    const kind = segments[index].toLowerCase();
+    const id = (segments[index + 1] ?? "").match(/^[A-Za-z0-9]+/)?.[0];
+    if (!id) return null;
+    const compact = kind === "track" || kind === "episode";
     return {
       provider: "spotify",
-      src: `https://open.spotify.com/embed/${m[1]}/${m[2]}`,
+      src: `https://open.spotify.com/embed/${kind}/${id}`,
       height: compact ? 152 : 352,
     };
   }
