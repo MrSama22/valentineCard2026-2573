@@ -3,12 +3,13 @@ import { track } from "../lib/analytics";
 import { HeartRain } from "./card-view";
 import type { TemplatePalette } from "../../shared/templates";
 
-type Phase = "closed" | "cracking" | "flap" | "sliding" | "open";
+type Phase = "closed" | "cracking" | "opening" | "lifting" | "sliding" | "open";
 
-/** Timings in ms: the seal cracks, the flap lifts, the letter slides out of the envelope. */
-const CRACK_MS = 500;
-const FLAP_MS = 800;
-const SLIDE_MS = 700;
+/** Timings in ms: the seal gives way, the flap lifts, the envelope dissolves, the letter slides in. */
+const CRACK_MS = 520;
+const OPEN_MS = 760;
+const LIFT_MS = 520;
+const SLIDE_MS = 620;
 
 /**
  * Envelope chrome follows the site (cream paper, wine ink, rose sprig); the letter keeps its template.
@@ -18,9 +19,9 @@ const WINE = "#8E2433";
 const MUTED = "#6E5A4E";
 
 /**
- * Sealed envelope shown before the letter: the flat-lay photograph of the ivory envelope
- * with its wax seal and rose. Tapping it shakes the seal loose, the envelope lifts away,
- * a burst of hearts plays, then the letter slides out.
+ * Sealed envelope shown before the letter: two photographs of the same flat-lay, shot on the same
+ * ivory card — sealed, and with the flap folded back and the wax seal broken. Tapping shakes the
+ * seal loose, the flap lifts, the envelope dissolves and the letter slides out.
  */
 export function SealedGate({
   recipientName,
@@ -40,8 +41,9 @@ export function SealedGate({
 
   useEffect(() => {
     const steps: Partial<Record<Phase, [Phase, number]>> = {
-      cracking: ["flap", CRACK_MS],
-      flap: ["sliding", FLAP_MS],
+      cracking: ["opening", CRACK_MS],
+      opening: ["lifting", OPEN_MS],
+      lifting: ["sliding", LIFT_MS],
       sliding: ["open", SLIDE_MS],
     };
     const step = steps[phase];
@@ -60,10 +62,12 @@ export function SealedGate({
   }
 
   const closed = phase === "closed";
+  const sealed = phase === "closed" || phase === "cracking";
+  const lifting = phase === "lifting";
 
   return (
     <div className="relative mx-auto w-full max-w-md">
-      {phase === "flap" && <HeartRain color={palette.accent} contained />}
+      {phase === "opening" && <HeartRain color={palette.accent} contained />}
 
       <button
         type="button"
@@ -80,44 +84,73 @@ export function SealedGate({
         disabled={!closed}
         className="group relative mx-auto block w-full cursor-pointer px-2 pb-6 pt-2 text-center disabled:cursor-default"
       >
-        {/* the envelope itself: the sealed flat-lay photograph, feathered into the page paper */}
-        <div className={phase === "cracking" ? "motion-safe:animate-[sobre-shake_0.5s_ease-in-out]" : undefined}>
+        {/* the envelope itself: the sealed flat-lay, feathered into the page paper */}
+        <div
+          className="relative mx-auto w-full max-w-sm transition-[opacity,transform,filter] duration-500 ease-out"
+          style={{
+            opacity: lifting ? 0 : 1,
+            transform: lifting ? "translateY(-5%) scale(1.03) rotate(-0.8deg)" : "none",
+            filter: lifting ? "blur(2px)" : "none",
+          }}
+        >
           <div
-            className="sobre-fade relative mx-auto w-full max-w-sm"
-            style={{
-              // once it opens, the envelope lifts off and dissolves so no loose photo is left behind
-              opacity: phase === "closed" || phase === "cracking" ? 1 : 0,
-              transform:
-                phase === "closed" || phase === "cracking"
-                  ? "none"
-                  : "translateY(-6%) scale(1.05) rotate(-1.2deg)",
-              filter: phase === "closed" || phase === "cracking" ? "none" : "blur(3px)",
-              transition:
-                "opacity 600ms ease-out 120ms, transform 700ms cubic-bezier(0.3,0,0.2,1), filter 600ms ease-out",
-            }}
+            className={
+              phase === "cracking"
+                ? "motion-safe:animate-[sobre-shake_0.5s_ease-in-out]"
+                : phase === "closed"
+                  ? "motion-safe:animate-[env-float_9s_ease-in-out_infinite]"
+                  : undefined
+            }
           >
-            <img
-              src="/hero/sobre.jpg"
-              width={1184}
-              height={880}
-              alt=""
-              aria-hidden
-              draggable={false}
-              className="h-auto w-full select-none drop-shadow-[0_28px_45px_rgba(74,52,32,0.24)] transition duration-700 group-hover:scale-[1.015]"
-            />
+            <div className="sobre-fade relative">
+              <img
+                src="/hero/sobre.jpg"
+                width={1184}
+                height={880}
+                alt=""
+                aria-hidden
+                draggable={false}
+                className="h-auto w-full select-none drop-shadow-[0_28px_45px_rgba(74,52,32,0.24)]"
+                style={{
+                  opacity: sealed ? 1 : 0,
+                  transition: "opacity 620ms ease-out",
+                }}
+              />
+              {/* the same envelope with its flap folded back and the seal broken */}
+              <img
+                src="/hero/sobre-abierto.jpg"
+                width={1184}
+                height={880}
+                alt=""
+                aria-hidden
+                draggable={false}
+                className="absolute inset-0 h-full w-full select-none drop-shadow-[0_28px_45px_rgba(74,52,32,0.24)]"
+                style={{
+                  opacity: sealed ? 0 : 1,
+                  transform: sealed ? "scale(1.012)" : "scale(1)",
+                  transition: "opacity 620ms ease-out, transform 900ms cubic-bezier(0.3,0,0.2,1)",
+                }}
+              />
+            </div>
           </div>
         </div>
 
-        <p className="font-2l-serif mt-8 text-3xl leading-tight" style={{ color: INK }}>
+        <p
+          className="font-2l-serif mt-8 text-3xl leading-tight transition-opacity duration-300"
+          style={{ color: INK, opacity: closed ? 1 : 0 }}
+        >
           Tienes una carta, {recipientName}
         </p>
         <span
           className="font-2l-sans mt-5 inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-medium text-[#FFF6E6] shadow-[0_10px_24px_-10px_rgba(142,36,51,0.7)] transition group-hover:scale-105"
-          style={{ background: WINE }}
+          style={{ background: WINE, opacity: closed ? 1 : 0, transition: "opacity 300ms" }}
         >
           Abrir la carta
         </span>
-        <span className="font-2l-sans mt-3 block text-xs" style={{ color: MUTED }}>
+        <span
+          className="font-2l-sans mt-3 block text-xs transition-opacity duration-300"
+          style={{ color: MUTED, opacity: closed ? 1 : 0 }}
+        >
           Toca el sobre o el botón
         </span>
       </button>

@@ -1,8 +1,8 @@
 {
     "id": "website",
-    "name": "Runable",
-    "description": "A template for building a React application with Vite, Hono, and Cloudflare Workers",
-    "url": "https://example.com",
-    "hostname": "xyz.runable.site",
+    "name": "Carta Digital",
+    "description": "Cartas de amor digitales: un sobre sellado que se abre, tu mensaje, tus fotos y su canción.",
+    "url": "https://valentinecard2026-2573.onrender.com",
+    "hostname": "valentinecard2026-2573.onrender.com",
     "port": 8080
 }

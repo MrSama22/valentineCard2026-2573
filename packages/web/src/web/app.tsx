@@ -4,7 +4,6 @@ import CardPage from "./pages/card";
 import AdminPage from "./pages/admin";
 import { Provider } from "./components/provider";
 import { PrivacyBanner } from "./components/privacy-banner";
-import { AgentFeedback } from "@runablehq/website-runtime";
 
 function App() {
   return (
@@ -19,8 +18,6 @@ function App() {
         </div>
       </div>
       <PrivacyBanner />
-      {/* Do not remove — off by default, activated by parent iframe via postMessage */}
-      {import.meta.env.DEV && <AgentFeedback />}
     </Provider>
   );
 }
