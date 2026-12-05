@@ -1,27 +1,27 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { track } from "../lib/analytics";
 import { HeartRain } from "./card-view";
+import { PhotoEnvelope, type EnvelopeState } from "./photo-envelope";
 import type { TemplatePalette } from "../../shared/templates";
 
 type Phase = "closed" | "cracking" | "opening" | "lifting" | "sliding" | "open";
 
-/** Timings in ms: the seal gives way, the flap lifts, the envelope dissolves, the letter slides in. */
-const CRACK_MS = 520;
-const OPEN_MS = 760;
-const LIFT_MS = 520;
+/** Timings in ms: the seal shivers, the flap swings back, the envelope lifts, the letter slides in. */
+const CRACK_MS = 380;
+const OPEN_MS = 1060;
+const LIFT_MS = 480;
 const SLIDE_MS = 620;
 
 /**
- * Envelope chrome follows the site (cream paper, wine ink, rose sprig); the letter keeps its template.
+ * Envelope chrome follows the site (cream paper, wine ink); the letter keeps its template.
  */
 const INK = "#3B2A21";
 const WINE = "#8E2433";
 const MUTED = "#6E5A4E";
 
 /**
- * Sealed envelope shown before the letter: two photographs of the same flat-lay, shot on the same
- * ivory card — sealed, and with the flap folded back and the wax seal broken. Tapping shakes the
- * seal loose, the flap lifts, the envelope dissolves and the letter slides out.
+ * Sealed envelope shown before the letter. The flat-lay photograph is split into its real folds:
+ * the flap turns on its hinge, the pocket opens and the sheet rises out — one continuous opening.
  */
 export function SealedGate({
   recipientName,
@@ -62,8 +62,9 @@ export function SealedGate({
   }
 
   const closed = phase === "closed";
-  const sealed = phase === "closed" || phase === "cracking";
   const lifting = phase === "lifting";
+  const envelopeState: EnvelopeState =
+    phase === "closed" ? "sealed" : phase === "cracking" ? "cracking" : "opening";
 
   return (
     <div className="relative mx-auto w-full max-w-md">
@@ -82,56 +83,27 @@ export function SealedGate({
         }}
         aria-label="Abrir la carta"
         disabled={!closed}
-        className="group relative mx-auto block w-full cursor-pointer px-2 pb-6 pt-2 text-center disabled:cursor-default"
+        className="group relative mx-auto block w-full cursor-pointer px-2 pt-20 pb-6 text-center disabled:cursor-default"
       >
-        {/* the envelope itself: the sealed flat-lay, feathered into the page paper */}
+        {/* the envelope itself: ivory paper, wine seal, nothing else */}
         <div
           className="relative mx-auto w-full max-w-sm transition-[opacity,transform,filter] duration-500 ease-out"
           style={{
             opacity: lifting ? 0 : 1,
-            transform: lifting ? "translateY(-5%) scale(1.03) rotate(-0.8deg)" : "none",
+            transform: lifting ? "translateY(-6%) scale(1.02) rotate(-0.8deg)" : "none",
             filter: lifting ? "blur(2px)" : "none",
           }}
         >
           <div
             className={
               phase === "cracking"
-                ? "motion-safe:animate-[sobre-shake_0.5s_ease-in-out]"
+                ? "motion-safe:animate-[sobre-shake_0.4s_ease-in-out]"
                 : phase === "closed"
                   ? "motion-safe:animate-[env-float_9s_ease-in-out_infinite]"
                   : undefined
             }
           >
-            <div className="sobre-fade relative">
-              <img
-                src="/hero/sobre.jpg"
-                width={1184}
-                height={880}
-                alt=""
-                aria-hidden
-                draggable={false}
-                className="h-auto w-full select-none drop-shadow-[0_28px_45px_rgba(74,52,32,0.24)]"
-                style={{
-                  opacity: sealed ? 1 : 0,
-                  transition: "opacity 620ms ease-out",
-                }}
-              />
-              {/* the same envelope with its flap folded back and the seal broken */}
-              <img
-                src="/hero/sobre-abierto.jpg"
-                width={1184}
-                height={880}
-                alt=""
-                aria-hidden
-                draggable={false}
-                className="absolute inset-0 h-full w-full select-none drop-shadow-[0_28px_45px_rgba(74,52,32,0.24)]"
-                style={{
-                  opacity: sealed ? 0 : 1,
-                  transform: sealed ? "scale(1.012)" : "scale(1)",
-                  transition: "opacity 620ms ease-out, transform 900ms cubic-bezier(0.3,0,0.2,1)",
-                }}
-              />
-            </div>
+            <PhotoEnvelope state={envelopeState} />
           </div>
         </div>
 
