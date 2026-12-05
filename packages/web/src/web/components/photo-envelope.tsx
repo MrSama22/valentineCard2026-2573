@@ -16,10 +16,14 @@ const FLAP_FRONT = "polygon(22.3% 17.2%, 78.5% 18.4%, 50.2% 64%)";
 const FLAP_BACK = "polygon(21.5% 18.4%, 77.7% 17.2%, 49.8% 64%)";
 const BODY = "polygon(22.3% 83%, 78.5% 83%, 78.5% 18.4%, 50.2% 64%, 22.3% 17.2%)";
 
-/** The pocket's front, which keeps covering the sheet: side flaps and the base flap over them. */
-const SIDE_LEFT = "polygon(22.3% 17.2%, 22.3% 83%, 40% 52%)";
-const SIDE_RIGHT = "polygon(78.5% 18.4%, 78.5% 83%, 60% 52%)";
-const BASE_FLAP = "polygon(22.3% 83%, 78.5% 83%, 73% 65%, 27% 65%)";
+/**
+ * The pocket's front, which keeps covering the sheet: two side flaps and the base flap. The base is a
+ * triangle like the sides, and each side flap ends on the base flap's own edge, so the paper meets
+ * without a gap. The base point stops under the wax seal (which sits at 44–59% in the photo).
+ */
+const SIDE_LEFT = "polygon(22.3% 17.2%, 22.3% 83%, 40% 70.2%)";
+const SIDE_RIGHT = "polygon(78.5% 18.4%, 78.5% 83%, 60% 69.7%)";
+const BASE_FLAP = "polygon(22.3% 83%, 78.5% 83%, 50% 63%)";
 const POCKET_FRONT = [SIDE_LEFT, SIDE_RIGHT, BASE_FLAP];
 
 export function PhotoEnvelope({

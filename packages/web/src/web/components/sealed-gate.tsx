@@ -7,10 +7,10 @@ import type { TemplatePalette } from "../../shared/templates";
 type Phase = "closed" | "cracking" | "opening" | "lifting" | "sliding" | "open";
 
 /** Timings in ms: the seal shivers, the flap swings back, the envelope lifts, the letter slides in. */
-const CRACK_MS = 380;
-const OPEN_MS = 1060;
-const LIFT_MS = 480;
-const SLIDE_MS = 620;
+const CRACK_MS = 560;
+const OPEN_MS = 1600;
+const LIFT_MS = 700;
+const SLIDE_MS = 800;
 
 /**
  * Envelope chrome follows the site (cream paper, wine ink); the letter keeps its template.

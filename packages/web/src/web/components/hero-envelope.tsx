@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { PhotoEnvelope, type EnvelopeState } from "./photo-envelope";
 
-const CRACK_MS = 380;
-const SWING_MS = 960;
+const CRACK_MS = 560;
+const SWING_MS = 1500;
 
 /**
  * Hero visual for the landing: the sealed flat-lay envelope, no props — just ivory paper and the
@@ -20,7 +20,7 @@ export function HeroEnvelope({ onOpen }: { onOpen: () => void }) {
     timers.current = [
       window.setTimeout(() => setStage("opening"), CRACK_MS),
       window.setTimeout(() => onOpen(), CRACK_MS + SWING_MS * 0.75),
-      window.setTimeout(() => setStage("sealed"), CRACK_MS + SWING_MS + 900),
+      window.setTimeout(() => setStage("sealed"), CRACK_MS + SWING_MS + 1200),
     ];
   }
 
