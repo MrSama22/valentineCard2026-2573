@@ -1,10 +1,11 @@
 /**
  * The sealed flat-lay photograph turned into a live envelope.
  *
- * The photo is used three times on the same frame: the body is clipped to the area below the two
- * flap creases, the top flap is clipped to the triangle above them and swings back on its real
- * hinge with `rotateX` (front side = photo, back side = paper), and the pocket behind it holds a
- * sheet that rises out. Nothing crossfades between two stills: the opening is one continuous move.
+ * The photo is drawn several times on the same frame, cut along its real folds: the top flap swings
+ * back on its hinge with `rotateX` (front side = photo, back side = paper), while the front of the
+ * pocket — the two side flaps and the flap folded up from the base — stays above the sheet. The
+ * sheet therefore rises from inside the envelope, tucked behind those folds, instead of floating
+ * over its face. The sealed face sits on top of the mouth and dissolves only once the flap lifts.
  */
 export type EnvelopeState = "sealed" | "cracking" | "opening";
 
@@ -14,6 +15,12 @@ const PHOTO = "/hero/sobre.jpg";
 const FLAP_FRONT = "polygon(22.3% 17.2%, 78.5% 18.4%, 50.2% 64%)";
 const FLAP_BACK = "polygon(21.5% 18.4%, 77.7% 17.2%, 49.8% 64%)";
 const BODY = "polygon(22.3% 83%, 78.5% 83%, 78.5% 18.4%, 50.2% 64%, 22.3% 17.2%)";
+
+/** The pocket's front, which keeps covering the sheet: side flaps and the base flap over them. */
+const SIDE_LEFT = "polygon(22.3% 17.2%, 22.3% 83%, 40% 52%)";
+const SIDE_RIGHT = "polygon(78.5% 18.4%, 78.5% 83%, 60% 52%)";
+const BASE_FLAP = "polygon(22.3% 83%, 78.5% 83%, 73% 65%, 27% 65%)";
+const POCKET_FRONT = [SIDE_LEFT, SIDE_RIGHT, BASE_FLAP];
 
 export function PhotoEnvelope({
   state,
@@ -63,11 +70,36 @@ export function PhotoEnvelope({
       >
         <div
           className="env3d-letter absolute"
-          style={{ left: "29%", width: "42%", top: "16%", height: "55.4%" }}
+          style={{ left: "24%", width: "52%", top: "12%", height: "77%" }}
         />
       </div>
 
-      {/* the envelope body: the photograph, minus the flap */}
+      {/* the front of the pocket: side flaps and base flap, in front of the sheet */}
+      <div
+        aria-hidden
+        className="env3d-front absolute inset-0"
+        style={{ clipPath: BODY, zIndex: 40 }}
+      >
+        {POCKET_FRONT.map((clip) => (
+          <div
+            key={clip}
+            className="absolute inset-0"
+            style={{ filter: "drop-shadow(0 4px 7px rgba(74, 52, 32, 0.3))" }}
+          >
+            <img
+              src={PHOTO}
+              width={1184}
+              height={880}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full select-none"
+              style={{ clipPath: clip }}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* the sealed face over the mouth: the same photograph, so nothing shows until it dissolves */}
       <img
         src={PHOTO}
         width={1184}
@@ -75,12 +107,12 @@ export function PhotoEnvelope({
         alt=""
         aria-hidden
         draggable={false}
-        className="pointer-events-none absolute inset-0 h-full w-full select-none"
-        style={{ clipPath: BODY, zIndex: 20 }}
+        className="env3d-cover pointer-events-none absolute inset-0 h-full w-full select-none"
+        style={{ clipPath: BODY, zIndex: 25 }}
       />
 
       {/* the flap on its hinge */}
-        <div className="env3d-flap" style={{ zIndex: 30 }}>
+      <div className="env3d-flap" style={{ zIndex: 30 }}>
         <div className="env3d-face absolute inset-0" style={{ clipPath: FLAP_FRONT }}>
           <img
             src={PHOTO}
