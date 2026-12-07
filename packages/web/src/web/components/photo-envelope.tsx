@@ -7,10 +7,10 @@
  * sheet therefore rises from inside the envelope, tucked behind those folds, instead of floating
  * over its face.
  *
- * The face itself never changes: one photograph is shown for the whole animation, so there is no
- * cross-fade between the sealed and the open envelope. Only the flap moves. The wax seal belongs to
- * the flap, so a patch of clean paper from the same photograph — kept inside the flap's own
- * silhouette — covers the spot the seal leaves behind when the flap turns away.
+ * The face itself never changes: the photograph is shown for the whole animation, so there is no
+ * cross-fade between the sealed and the open envelope. Only the flap moves. The wax seal is part of
+ * the flap and leaves with it; what the flap uncovers is the plain inside of the envelope, drawn on
+ * the flap's own triangle, so no seal and no outer folds are left behind.
  */
 export type EnvelopeState = "sealed" | "cracking" | "opening";
 
@@ -22,20 +22,15 @@ const FLAP_BACK = "polygon(21.5% 18.4%, 77.7% 17.2%, 49.8% 64%)";
 const BODY = "polygon(22.3% 83%, 78.5% 83%, 78.5% 18.4%, 50.2% 64%, 22.3% 17.2%)";
 
 /**
- * The pocket's front, which keeps covering the sheet: two side flaps and the base flap. The base is a
- * triangle like the sides, and each side flap ends on the base flap's own edge, so the paper meets
- * without a gap. The base point stops under the wax seal (which sits at 44–59% in the photo).
+ * The pocket's front, which keeps covering the sheet: the two side flaps and the base flap. Like the
+ * photograph, all three run to the point where the folds cross under the wax (49.9% 51.5%), so the
+ * paper meets on its real creases and the mouth the flap leaves open is its own triangle.
  */
-const SIDE_LEFT = "polygon(22.3% 17.2%, 22.3% 83%, 40% 70.2%)";
-const SIDE_RIGHT = "polygon(78.5% 18.4%, 78.5% 83%, 60% 69.7%)";
-const BASE_FLAP = "polygon(22.3% 83%, 78.5% 83%, 50% 63%)";
+const CROSS = "49.9% 51.5%";
+const SIDE_LEFT = `polygon(22.3% 17.2%, 22.3% 83%, ${CROSS})`;
+const SIDE_RIGHT = `polygon(78.5% 18.4%, 78.5% 83%, ${CROSS})`;
+const BASE_FLAP = `polygon(22.3% 83%, 78.5% 83%, ${CROSS})`;
 const POCKET_FRONT = [SIDE_LEFT, SIDE_RIGHT, BASE_FLAP];
-
-/** The flap's triangle grown 6% from its centroid, used to keep the seal patch from leaking out. */
-const VEIL = "polygon(20.6% 16.2%, 80.2% 17.5%, 50.2% 65.9%)";
-/** Soft hole over the seal (44.5–55.2% x, 43.9–59.1% y), filled with paper from higher up. */
-const SEAL_MASK =
-  "radial-gradient(6.5% 8.4% at 50% 51.5%, #000 92%, transparent 100%)";
 
 export function PhotoEnvelope({
   state,
@@ -90,21 +85,16 @@ export function PhotoEnvelope({
         style={{ clipPath: BODY, zIndex: 0 }}
       />
 
-      {/* the seal's leftover spot, repapered with the same sheet so nothing stays behind */}
-      <div aria-hidden className="absolute inset-0" style={{ clipPath: VEIL, zIndex: 1 }}>
-        <img
-          src={PHOTO}
-          width={1184}
-          height={880}
-          alt=""
-          aria-hidden
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full select-none"
-          style={{
-            transform: "translateY(-12%)",
-            maskImage: SEAL_MASK,
-            WebkitMaskImage: SEAL_MASK,
-          }}
+      {/* what the flap uncovers: the plain inside of the envelope, cut to the flap's own triangle so
+          the wax and the outer folds leave with the flap and nothing of them stays behind */}
+      <div
+        aria-hidden
+        className="absolute inset-0"
+        style={{ clipPath: FLAP_FRONT, zIndex: 5 }}
+      >
+        <div
+          className="env3d-interior absolute"
+          style={{ left: "22.3%", right: "21.5%", top: "17.2%", bottom: "17%" }}
         />
       </div>
 
@@ -126,21 +116,16 @@ export function PhotoEnvelope({
         style={{ clipPath: BODY, zIndex: 40 }}
       >
         {POCKET_FRONT.map((clip) => (
-          <div
+          <img
             key={clip}
-            className="absolute inset-0"
-            style={{ filter: "drop-shadow(0 4px 7px rgba(74, 52, 32, 0.3))" }}
-          >
-            <img
-              src={PHOTO}
-              width={1184}
-              height={880}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute inset-0 h-full w-full select-none"
-              style={{ clipPath: clip }}
-            />
-          </div>
+            src={PHOTO}
+            width={1184}
+            height={880}
+            alt=""
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full select-none"
+            style={{ clipPath: clip }}
+          />
         ))}
       </div>
 
