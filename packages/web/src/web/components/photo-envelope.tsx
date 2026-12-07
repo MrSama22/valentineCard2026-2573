@@ -5,7 +5,12 @@
  * back on its hinge with `rotateX` (front side = photo, back side = paper), while the front of the
  * pocket — the two side flaps and the flap folded up from the base — stays above the sheet. The
  * sheet therefore rises from inside the envelope, tucked behind those folds, instead of floating
- * over its face. The sealed face sits on top of the mouth and dissolves only once the flap lifts.
+ * over its face.
+ *
+ * The face itself never changes: one photograph is shown for the whole animation, so there is no
+ * cross-fade between the sealed and the open envelope. Only the flap moves. The wax seal belongs to
+ * the flap, so a patch of clean paper from the same photograph — kept inside the flap's own
+ * silhouette — covers the spot the seal leaves behind when the flap turns away.
  */
 export type EnvelopeState = "sealed" | "cracking" | "opening";
 
@@ -25,6 +30,12 @@ const SIDE_LEFT = "polygon(22.3% 17.2%, 22.3% 83%, 40% 70.2%)";
 const SIDE_RIGHT = "polygon(78.5% 18.4%, 78.5% 83%, 60% 69.7%)";
 const BASE_FLAP = "polygon(22.3% 83%, 78.5% 83%, 50% 63%)";
 const POCKET_FRONT = [SIDE_LEFT, SIDE_RIGHT, BASE_FLAP];
+
+/** The flap's triangle grown 6% from its centroid, used to keep the seal patch from leaking out. */
+const VEIL = "polygon(20.6% 16.2%, 80.2% 17.5%, 50.2% 65.9%)";
+/** Soft hole over the seal (44.5–55.2% x, 43.9–59.1% y), filled with paper from higher up. */
+const SEAL_MASK =
+  "radial-gradient(6.5% 8.4% at 50% 51.5%, #000 92%, transparent 100%)";
 
 export function PhotoEnvelope({
   state,
@@ -60,12 +71,42 @@ export function PhotoEnvelope({
         />
       )}
 
-      {/* the inside of the pocket, exposed the moment the flap lifts */}
+      {/* paper behind the face, filling the mouth where the flap was cut out of the photograph */}
       <div
         aria-hidden
         className="env3d-interior absolute"
         style={{ left: "22.3%", right: "21.5%", top: "17.2%", bottom: "17%", zIndex: 0 }}
       />
+
+      {/* the one face of the envelope: the same photograph from start to end, never faded */}
+      <img
+        src={PHOTO}
+        width={1184}
+        height={880}
+        alt=""
+        aria-hidden
+        draggable={false}
+        className="env3d-body pointer-events-none absolute inset-0 h-full w-full select-none"
+        style={{ clipPath: BODY, zIndex: 0 }}
+      />
+
+      {/* the seal's leftover spot, repapered with the same sheet so nothing stays behind */}
+      <div aria-hidden className="absolute inset-0" style={{ clipPath: VEIL, zIndex: 1 }}>
+        <img
+          src={PHOTO}
+          width={1184}
+          height={880}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className="pointer-events-none absolute inset-0 h-full w-full select-none"
+          style={{
+            transform: "translateY(-12%)",
+            maskImage: SEAL_MASK,
+            WebkitMaskImage: SEAL_MASK,
+          }}
+        />
+      </div>
 
       {/* the sheet waiting inside, cut at the envelope's bottom edge so it never hangs below */}
       <div
@@ -102,18 +143,6 @@ export function PhotoEnvelope({
           </div>
         ))}
       </div>
-
-      {/* the sealed face over the mouth: the same photograph, so nothing shows until it dissolves */}
-      <img
-        src={PHOTO}
-        width={1184}
-        height={880}
-        alt=""
-        aria-hidden
-        draggable={false}
-        className="env3d-cover pointer-events-none absolute inset-0 h-full w-full select-none"
-        style={{ clipPath: BODY, zIndex: 25 }}
-      />
 
       {/* the flap on its hinge */}
       <div className="env3d-flap" style={{ zIndex: 30 }}>

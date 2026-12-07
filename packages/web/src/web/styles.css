@@ -212,10 +212,10 @@
   background-image:
     linear-gradient(113deg, rgba(120, 92, 64, 0.22) 0%, rgba(120, 92, 64, 0) 46%),
     linear-gradient(-113deg, rgba(120, 92, 64, 0.22) 0%, rgba(120, 92, 64, 0) 46%),
-    linear-gradient(180deg, #dcc9ac 0%, #e9dcc6 22%, #f3e8d6 62%, #f7eedf 100%);
+    linear-gradient(180deg, #e2d0b4 0%, #eee1cb 26%, #f4e9d7 62%, #f7eedf 100%);
   box-shadow:
-    inset 0 18px 28px -18px rgba(74, 52, 32, 0.6),
-    inset 0 -18px 26px -20px rgba(74, 52, 32, 0.42);
+    inset 0 18px 28px -18px rgba(74, 52, 32, 0.55),
+    inset 0 -18px 26px -20px rgba(74, 52, 32, 0.4);
 }
 
 /* The sheet waits inside the pocket and rises through the fold, then sits on the paper. */
@@ -250,25 +250,9 @@
     opacity 320ms ease-out 300ms;
 }
 
-/* The pocket front stays put while the flap lifts, so the sheet always comes out from behind it.
-   It is drawn under the sealed face, so it only becomes visible when that face dissolves. */
+/* The pocket front is always drawn: it is the same paper as the face, so the envelope never changes. */
 .env3d-front {
-  opacity: 0;
-}
-
-.env3d[data-state="opening"] .env3d-front {
-  opacity: 1;
-}
-
-/* The sealed face covers the mouth; it dissolves as the flap rises, opening the pocket. */
-.env3d-cover {
-  opacity: 1;
-  transition: opacity 460ms ease-out;
-}
-
-.env3d[data-state="opening"] .env3d-cover {
-  opacity: 0;
-  transition: opacity 700ms ease-out 100ms;
+  pointer-events: none;
 }
 
 .env3d-flap {
