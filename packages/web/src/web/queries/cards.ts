@@ -35,6 +35,16 @@ export function useSaveCard() {
   });
 }
 
+export function useDeleteCard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => client.projects.remove({ id }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: orpc.projects.mine.queryKey() });
+    },
+  });
+}
+
 export function useCheckout() {
   return useMutation({
     mutationFn: (projectId: string) => client.payments.checkout({ projectId }),
@@ -49,7 +59,7 @@ export function usePrice() {
   return useQuery(orpc.payments.price.queryOptions());
 }
 
-/** Signed in: the price with the referral discount already applied. */
+/** Signed in: the price that applies to this person and their referral progress. */
 export function useMyPrice(enabled: boolean) {
   return useQuery({ ...orpc.payments.myPrice.queryOptions(), enabled });
 }
