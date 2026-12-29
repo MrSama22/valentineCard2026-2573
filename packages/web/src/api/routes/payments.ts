@@ -7,15 +7,13 @@ import { db } from "../database";
 import * as schema from "../database/schema";
 import {
   LAUNCH_PRICE_COP,
-  REFERRAL_DISCOUNT,
-  REFERRALS_DISCOUNT_AT,
   STANDARD_PRICE_COP,
   currentPriceCop,
   priceForOwner,
 } from "../lib/pricing";
 import { createPreference } from "../lib/mercadopago";
 
-/** A card counts as unlocked right now only until its referral reward ends. */
+/** A card counts as unlocked right now only until its old referral reward ends. */
 function unlockedNow(row: { unlocked: boolean; unlockedUntil: Date | null }) {
   if (!row.unlocked) return false;
   return !row.unlockedUntil || row.unlockedUntil.getTime() > Date.now();
@@ -29,15 +27,16 @@ export const payments = {
       amountCop,
       standardCop: STANDARD_PRICE_COP,
       launch: amountCop === LAUNCH_PRICE_COP,
-      discountPct: Math.round(REFERRAL_DISCOUNT * 100),
-      discountAt: REFERRALS_DISCOUNT_AT,
     };
   }),
 
-  /** Signed in: the price that applies to this person, referral discount included. */
+  /** Signed in: the price that applies to this person and their referral progress. */
   myPrice: authed.handler(async ({ context }) => priceForOwner(context.user.id)),
 
-  /** Creates a Mercado Pago preference for one card. The price is decided here, not by the client. */
+  /**
+   * Creates a Mercado Pago preference for one card. The price is decided here, not by the client.
+   * One payment unlocks that card forever: no brand and no expiry.
+   */
   checkout: authed
     .input(z.object({ projectId: z.string() }))
     .handler(async ({ input, context }) => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check, Gift, Heart, ImagePlus, Music, Plus, Ticket, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Gift, Heart, ImagePlus, Lock, Music, Plus, Ticket, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { compressPhoto } from "../lib/photos";
 import { paletteFor, COUPON_IDEAS, type CardDraft } from "../lib/draft";
 import { parseMusicUrl, type MusicEmbed } from "../../shared/music";
@@ -262,6 +262,8 @@ type Ctx = {
   fontDisplay: string;
   fontBody: string;
   edit: boolean;
+  /** Preview of a card that is not unlocked yet: prepaid pieces show a lock. */
+  premiumLocked: boolean;
   set: (patch: Partial<CardDraft>) => void;
 };
 
@@ -287,18 +289,21 @@ function Frame({
 }) {
   const btn = "rounded-full p-1 text-[var(--ink)] hover:bg-[var(--field)] disabled:opacity-30";
   return (
-    <div className="relative -m-3 rounded-2xl p-3" style={{ border: `1px dashed ${color}3d` }}>
-      <div className="absolute -top-3 right-2 flex items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--chip)] p-0.5 font-sans text-[11px] shadow-lg">
-        <span className="px-2 text-[var(--gold)]">{label}</span>
-        <button type="button" aria-label={`Subir ${label}`} disabled={!canUp} onClick={onUp} className={btn}>
-          <ArrowUp className="size-3.5" />
-        </button>
-        <button type="button" aria-label={`Bajar ${label}`} disabled={!canDown} onClick={onDown} className={btn}>
-          <ArrowDown className="size-3.5" />
-        </button>
-        <button type="button" aria-label={`Quitar ${label}`} onClick={onRemove} className={`${btn} hover:text-[var(--accent)]`}>
-          <Trash2 className="size-3.5" />
-        </button>
+    <div className="relative rounded-2xl p-3" style={{ border: `1px dashed ${color}3d` }}>
+      {/* Label and controls live above the piece, in their own row, so they never cover the card. */}
+      <div className="mb-2 flex items-center justify-between gap-2 font-sans text-[11px]">
+        <span className="px-1 uppercase tracking-[0.2em] text-[var(--gold)]">{label}</span>
+        <div className="flex items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--chip)] p-0.5 shadow-sm">
+          <button type="button" aria-label={`Subir ${label}`} disabled={!canUp} onClick={onUp} className={btn}>
+            <ArrowUp className="size-3.5" />
+          </button>
+          <button type="button" aria-label={`Bajar ${label}`} disabled={!canDown} onClick={onDown} className={btn}>
+            <ArrowDown className="size-3.5" />
+          </button>
+          <button type="button" aria-label={`Quitar ${label}`} onClick={onRemove} className={`${btn} hover:text-[var(--accent)]`}>
+            <Trash2 className="size-3.5" />
+          </button>
+        </div>
       </div>
       {children}
     </div>
@@ -308,13 +313,26 @@ function Frame({
 const lineInput = "w-full bg-transparent outline-none placeholder:opacity-40";
 
 function ParaBlock({ ctx }: { ctx: Ctx }) {
-  const { value, pal, fontDisplay, edit, set } = ctx;
+  const { value, pal, fontDisplay, edit, premiumLocked, set } = ctx;
   const id = isOrnamentId(value.ornament) ? value.ornament : "ninguno";
   const src = ORNAMENTS[id].src;
   return (
     <div className="text-center">
       {src ? (
-        <img src={src} alt="" className="mx-auto mb-2 h-24 w-24 object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.35)]" />
+        <div className="relative mx-auto mb-2 h-24 w-24">
+          <img
+            src={src}
+            alt=""
+            className={`h-24 w-24 object-contain drop-shadow-[0_8px_12px_rgba(0,0,0,0.35)] ${
+              premiumLocked ? "opacity-50" : ""
+            }`}
+          />
+          {premiumLocked && (
+            <span className="absolute inset-x-0 bottom-0 mx-auto inline-flex w-max items-center gap-1 rounded-full border border-[var(--gold)]/60 bg-[var(--chip)] px-2 py-0.5 font-sans text-[10px] text-[var(--ink)] shadow">
+              <Lock className="size-3 text-[var(--gold)]" /> Prepago
+            </span>
+          )}
+        </div>
       ) : (
         <Heart className="mx-auto mb-4 size-6" style={{ color: pal.accent, fill: pal.accent }} />
       )}
@@ -415,10 +433,10 @@ function JuntosBlock({ ctx }: { ctx: Ctx }) {
       <div className="mt-2 flex items-end justify-center gap-4 font-sans">
         {(
           [
-            [together.years, "años"],
-            [together.months, "meses"],
-            [together.days, "días"],
-          ] as const
+            [together.years, together.years === 1 ? "año" : "años"],
+            [together.months, together.months === 1 ? "mes" : "meses"],
+            [together.days, together.days === 1 ? "día" : "días"],
+          ] as [number, string][]
         ).map(([n, label]) => (
           <div key={label}>
             <p className="text-3xl font-bold leading-none" style={{ color: pal.accent }}>
@@ -584,7 +602,7 @@ function FotosBlock({ ctx }: { ctx: Ctx }) {
           </span>
         )}
       </p>
-      {photoError && <p className="text-xs text-red-300">{photoError}</p>}
+      {photoError && <p className="text-xs text-[#B42318]">{photoError}</p>}
     </div>
   );
 }
@@ -736,7 +754,7 @@ function CancionBlock({ ctx }: { ctx: Ctx }) {
         />
       </div>
       {value.musicUrl.trim() && !embed && (
-        <p className="text-xs text-red-300">Ese link no sirve. Pega un link de Spotify o YouTube que empiece con https.</p>
+        <p className="text-xs text-[#B42318]">Ese link no sirve. Pega un link de Spotify o YouTube que empiece con https.</p>
       )}
       {embed && <MusicPreview url={value.musicUrl} embed={embed} />}
     </div>
@@ -817,16 +835,18 @@ export type LetterProps = {
   mode: "read" | "edit";
   onChange?: (next: CardDraft) => void;
   showBrand?: boolean;
+  /** Preview of a locked card: prepaid pieces show a lock instead of looking active. */
+  premiumLocked?: boolean;
 };
 
 /** The card. Blocks render in `value.blocks` order. In edit mode every block is editable in place. */
-export function Letter({ value, mode, onChange, showBrand = false }: LetterProps) {
+export function Letter({ value, mode, onChange, showBrand = false, premiumLocked = false }: LetterProps) {
   const edit = mode === "edit";
   const pal = paletteFor(value);
   const font = FONTS[value.fontStyle];
   const blocks = value.blocks;
   const set = (patch: Partial<CardDraft>) => onChange?.({ ...value, ...patch });
-  const ctx: Ctx = { value, pal, fontDisplay: font.display, fontBody: font.body, edit, set };
+  const ctx: Ctx = { value, pal, fontDisplay: font.display, fontBody: font.body, edit, premiumLocked, set };
 
   function move(i: number, to: number) {
     if (to < 0 || to >= blocks.length) return;
@@ -860,7 +880,17 @@ export function Letter({ value, mode, onChange, showBrand = false }: LetterProps
         className="pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full blur-3xl"
         style={{ background: pal.accent, opacity: pal.dark ? 0.28 : 0.12 }}
       />
-      {!edit && value.ambientSound && <AmbientSound color={pal.accent} />}
+      {!edit && value.ambientSound &&
+        (premiumLocked ? (
+          <span
+            className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-sans text-xs backdrop-blur"
+            style={{ borderColor: `${pal.gold}66`, color: pal.gold, background: "rgba(0,0,0,0.25)" }}
+          >
+            <Lock className="size-3.5" /> Sonido de sala · Prepago
+          </span>
+        ) : (
+          <AmbientSound color={pal.accent} />
+        ))}
 
       <div className="relative flex flex-col gap-7">
         {edit && blocks.length === 0 && (

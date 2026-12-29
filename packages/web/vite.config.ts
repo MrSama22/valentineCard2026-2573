@@ -12,11 +12,24 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, root, "");
   Object.assign(process.env, env);
 
+  // Public URL used for canonical/OG tags. Set WEBSITE_URL to the custom domain when it is connected.
+  const siteUrl = (process.env.WEBSITE_URL || "https://valentinecard2026-2573.onrender.com").replace(
+    /\/$/,
+    "",
+  );
+  const siteUrlPlugin = {
+    name: "site-url",
+    transformIndexHtml(html: string) {
+      return html.replaceAll("__SITE_URL__", siteUrl);
+    },
+  };
+
   return {
     // All env files live at the repo root — keep Vite's own env loading there too,
     // so packages/web/.env* files can never shadow the root .env.
     envDir: root,
     plugins: [
+      siteUrlPlugin,
       honoDevPlugin(),
       react(),
       tailwind(),

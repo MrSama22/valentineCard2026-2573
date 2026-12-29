@@ -45,9 +45,28 @@ export default function CardPage() {
   if (card.data.expired || !palette) {
     return (
       <main className="flex min-h-screen items-center justify-center px-6 text-center font-sans">
-        <div className="max-w-md space-y-3">
+        <div className="max-w-md space-y-4">
           <h1 className="font-serif text-3xl">Este link venció</h1>
-          <p className="text-[#6E5A4E]">La persona que la creó puede desbloquearla para que vuelva a verse.</p>
+          <p className="text-[#6E5A4E]">
+            La persona que creó la carta puede desbloquearla para que vuelva a verse.
+          </p>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(
+              "Hola, me enviaste una carta digital pero el link ya venció. ¿Puedes reactivarla?",
+            )}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center rounded-full bg-[#25D366] px-5 py-3 text-sm font-medium text-[#0b1a10] hover:bg-[#1fb958]"
+          >
+            Avisarle a quien me la envió
+          </a>
+          <p className="text-xs text-[#6E5A4E]/80">
+            ¿Tú la creaste?{" "}
+            <a href="/" className="underline">
+              Entra a tu cuenta
+            </a>{" "}
+            y desbloquéala.
+          </p>
         </div>
       </main>
     );

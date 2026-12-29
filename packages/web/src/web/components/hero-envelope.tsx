@@ -35,7 +35,7 @@ export function HeroEnvelope({ onOpen }: { onOpen: () => void }) {
         type="button"
         onClick={open}
         aria-label="Abrir una carta de ejemplo"
-        className="group relative block w-full cursor-pointer pt-20"
+        className="group relative block w-full cursor-pointer pt-1 sm:pt-16"
       >
         <div
           className={
@@ -53,7 +53,7 @@ export function HeroEnvelope({ onOpen }: { onOpen: () => void }) {
           <PhotoEnvelope state={stage} />
         </div>
 
-        <p className="font-2l-sans mt-6 text-center text-sm text-[#3B2A21]/75">
+        <p className="font-2l-sans mt-3 text-center text-sm text-[#3B2A21]/75 sm:mt-6">
           Toca el sobre para ver un ejemplo
         </p>
       </button>

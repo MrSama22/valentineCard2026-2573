@@ -3,6 +3,8 @@ import app from "./api";
 const port = Number(process.env.PORT ?? 3000);
 const distDir = `${import.meta.dirname}/../dist`;
 const indexPath = `${distDir}/index.html`;
+// Public URL, without trailing slash. Change WEBSITE_URL when a custom domain is connected.
+const site = (process.env.WEBSITE_URL ?? "").replace(/\/$/, "");
 
 const server = Bun.serve({
   port,
@@ -11,6 +13,18 @@ const server = Bun.serve({
 
     if (url.pathname.startsWith("/api")) {
       return app.fetch(request);
+    }
+
+    // Real robots.txt and sitemap.xml instead of the HTML shell.
+    if (url.pathname === "/robots.txt") {
+      const body = site
+        ? `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${site}/sitemap.xml\n`
+        : `User-agent: *\nAllow: /\nDisallow: /admin\n`;
+      return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+    if (url.pathname === "/sitemap.xml" && site) {
+      const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${site}/</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n</urlset>\n`;
+      return new Response(body, { headers: { "Content-Type": "application/xml; charset=utf-8" } });
     }
 
     const filePath = getStaticFilePath(url.pathname);

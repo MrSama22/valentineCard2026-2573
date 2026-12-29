@@ -11,7 +11,7 @@
 /* Landing (2-luv inspired): cream paper, Cormorant headings, Inter body. */
 .font-2l-serif { font-family: "Cormorant Garamond", Georgia, serif; letter-spacing: -0.005em; }
 .font-2l-sans { font-family: "Inter", system-ui, sans-serif; }
-.font-2l-script { font-family: "Great Vibes", cursive; }
+.font-2l-script { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; }
 
 
 
