@@ -9,16 +9,8 @@ import { parseMusicUrl } from "../../shared/music";
 import { BLOCK_IDS, REQUIRED_BLOCKS, resolveBlocks } from "../../shared/blocks";
 import { MAX_PHOTOS, TEMPLATE_IDS } from "../../shared/templates";
 import { ACCENT_RE, FONT_IDS, LAYOUT_IDS, MAX_COUPONS, ORNAMENT_IDS, parseCoupons } from "../../shared/card-options";
-import {
-  FREE_LINK_DAYS,
-  REFERRALS_DISCOUNT_AT,
-  REFERRALS_NEEDED,
-  REFERRAL_DAYS,
-  REFERRAL_DISCOUNT,
-  isPaidOwner,
-  referralCount,
-  rewardReferralCard,
-} from "../lib/pricing";
+import { REFERRALS_NEEDED, isUnlockedAccount, referralCount, rewardReferralCard } from "../lib/pricing";
+import { freeVisibleUntil } from "../../shared/expiry";
 
 const MAX_PHOTO_CHARS = 400_000; // ~300 KB of base64 per photo after client-side compression
 
@@ -64,10 +56,6 @@ function slugify(): string {
   return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
-function expiresAt(createdAt: Date): Date {
-  return new Date(createdAt.getTime() + FREE_LINK_DAYS * 24 * 60 * 60 * 1000);
-}
-
 /** Applies a referral once: the referred user must be a different, existing user. */
 async function applyReferral(referredUserId: string, refBy: string | undefined) {
   if (!refBy || refBy === referredUserId) return;
@@ -83,8 +71,8 @@ async function applyReferral(referredUserId: string, refBy: string | undefined) 
   if (existing) return;
 
   await db.insert(schema.referrals).values({ referrerId: refBy, referredUserId });
-  // One reward per owner: the fifth referral gives one card a month without the brand.
-  if ((await referralCount(refBy)) === REFERRALS_NEEDED) {
+  // One reward per owner: the third valid referral unlocks one card forever.
+  if ((await referralCount(refBy)) >= REFERRALS_NEEDED) {
     await rewardReferralCard(refBy);
   }
 }
@@ -136,14 +124,15 @@ export const projects = {
       if (!updated) throw new ORPCError("NOT_FOUND", { message: "Card not found" });
       row = updated;
     } else {
-      // Free plan: one card. A paid unlock (any approved payment) allows more.
+      // Free plan: one card. Unlocking any card (payment or 3 referrals) allows more.
       const [mine] = await db
         .select({ n: sql<number>`count(*)` })
         .from(schema.projects)
         .where(eq(schema.projects.ownerId, ownerId));
-      if ((mine?.n ?? 0) >= 1 && !(await isPaidOwner(ownerId))) {
+      if ((mine?.n ?? 0) >= 1 && !(await isUnlockedAccount(ownerId))) {
         throw new ORPCError("BAD_REQUEST", {
-          message: "El plan gratis incluye una carta. Desbloquea la tuya para crear más.",
+          message:
+            "Tu plan gratis incluye una carta. Desbloquéala con un pago único o invitando a 3 personas para crear más cartas.",
         });
       }
       const [created] = await db
@@ -159,8 +148,26 @@ export const projects = {
         .returning();
       row = created;
       await applyReferral(ownerId, input.refBy);
+      // The referral goal may have been reached before this card existed.
+      if ((await referralCount(ownerId)) >= REFERRALS_NEEDED && (await rewardReferralCard(ownerId))) {
+        const [fresh] = await db
+          .select()
+          .from(schema.projects)
+          .where(eq(schema.projects.id, created.id));
+        if (fresh) row = fresh;
+      }
     }
     return row;
+  }),
+
+  /** Owner-only: deletes one of the caller's cards. */
+  remove: authed.input(z.object({ id: z.string() })).handler(async ({ input, context }) => {
+    const [deleted] = await db
+      .delete(schema.projects)
+      .where(and(eq(schema.projects.id, input.id), eq(schema.projects.ownerId, context.user.id)))
+      .returning({ id: schema.projects.id });
+    if (!deleted) throw new ORPCError("NOT_FOUND", { message: "Card not found" });
+    return { ok: true as const };
   }),
 
   mine: authed.handler(({ context }) =>
@@ -171,17 +178,14 @@ export const projects = {
       .orderBy(desc(schema.projects.createdAt)),
   ),
 
-  /** Owner view: the referral progress and the invite link for the unlock modal. */
+  /** Owner view: the referral progress and the invite link for the unlock panel. */
   referralStatus: authed.handler(async ({ context }) => ({
     count: await referralCount(context.user.id),
     needed: REFERRALS_NEEDED,
-    discountAt: REFERRALS_DISCOUNT_AT,
-    discountPct: Math.round(REFERRAL_DISCOUNT * 100),
-    rewardDays: REFERRAL_DAYS,
     userId: context.user.id,
   })),
 
-  /** Public card at /r/:slug. Free links expire after FREE_LINK_DAYS and show the brand footer. */
+  /** Public card at /r/:slug. Free links last FREE_LINK_DAYS and never die before Feb 15. */
   getPublic: base
     .input(z.object({ slug: z.string().min(4).max(40) }))
     .handler(async ({ input }) => {
@@ -193,8 +197,8 @@ export const projects = {
       const now = Date.now();
       const until = row.unlockedUntil ? row.unlockedUntil.getTime() : null;
       const unlockedNow = row.unlocked && (until === null || until > now);
-      const freeUntil = expiresAt(row.createdAt).getTime();
-      // A referral reward keeps the link alive past the free week.
+      const freeUntil = freeVisibleUntil(row.createdAt).getTime();
+      // An old reward with a date keeps the link alive past the free window.
       const visibleUntil = until !== null && until > freeUntil ? until : freeUntil;
       if (!unlockedNow && now > visibleUntil) return { expired: true as const };
 
@@ -265,4 +269,3 @@ export const projects = {
       return { unlocked: active, unlockedUntil: row.unlockedUntil, slug: row.slug };
     }),
 };
-

@@ -6,17 +6,12 @@ import * as schema from "../database/schema";
 // without editing code. Unset or invalid = the normal launch price.
 const envPriceCop = Number(process.env.PRICE_COP);
 export const LAUNCH_PRICE_COP =
-  Number.isFinite(envPriceCop) && envPriceCop > 0 ? envPriceCop : 14900;
+  Number.isFinite(envPriceCop) && envPriceCop > 0 ? envPriceCop : 12900;
 export const STANDARD_PRICE_COP = 19900;
 export const LAUNCH_LIMIT = 100;
-export const FREE_LINK_DAYS = 7;
 
-/** Five referrals earn one card without the brand for a month. */
-export const REFERRALS_NEEDED = 5;
-/** From three referrals on, the unlock costs 35% less. */
-export const REFERRALS_DISCOUNT_AT = 3;
-export const REFERRAL_DISCOUNT = 0.35;
-export const REFERRAL_DAYS = 30;
+/** Three valid referrals unlock one card forever. */
+export const REFERRALS_NEEDED = 3;
 
 /** Launch price until LAUNCH_LIMIT approved payments exist, then the standard price. */
 export async function currentPriceCop(): Promise<number> {
@@ -35,30 +30,34 @@ export async function referralCount(referrerId: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** True once the owner paid for at least one card: that is the paid plan. */
-export async function isPaidOwner(ownerId: string): Promise<boolean> {
-  const [row] = await db
+/**
+ * True once the owner unlocked any card (with a payment or with the referral reward).
+ * An unlocked account can create more cards; each new card has its own free plan.
+ */
+export async function isUnlockedAccount(ownerId: string): Promise<boolean> {
+  const [paid] = await db
     .select({ n: sql<number>`count(*)` })
     .from(schema.payments)
     .where(and(eq(schema.payments.ownerId, ownerId), eq(schema.payments.status, "approved")));
-  return (row?.n ?? 0) > 0;
+  if ((paid?.n ?? 0) > 0) return true;
+  const [rewarded] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(schema.projects)
+    .where(and(eq(schema.projects.ownerId, ownerId), eq(schema.projects.unlockMethod, "referrals")));
+  return (rewarded?.n ?? 0) > 0;
 }
 
-/** What this owner would pay now: launch price, minus the referral discount. */
+/** What this owner would pay now. One price for everyone: referrals unlock a card, they do not discount. */
 export async function priceForOwner(ownerId: string) {
-  const baseCop = await currentPriceCop();
-  const referrals = await referralCount(ownerId);
-  const discounted = referrals >= REFERRALS_DISCOUNT_AT;
-  // Rounded down to the nearest 100 so the checkout never shows odd cents.
-  const amountCop = discounted
-    ? Math.round((baseCop * (1 - REFERRAL_DISCOUNT)) / 100) * 100
-    : baseCop;
-  return { amountCop, baseCop, discounted, referrals };
+  return {
+    amountCop: await currentPriceCop(),
+    referrals: await referralCount(ownerId),
+    needed: REFERRALS_NEEDED,
+  };
 }
 
 /**
- * Unlocks one card. `until` null means forever (a real payment); a date means
- * the brand comes back then (a referral reward).
+ * Unlocks one card. `until` null means forever; a date is only kept for old referral rewards.
  */
 export async function unlockProject(
   projectId: string,
@@ -71,8 +70,18 @@ export async function unlockProject(
     .where(eq(schema.projects.id, projectId));
 }
 
-/** Gives the owner's newest card a month without the brand, once per owner. */
+/**
+ * Gives the owner one card without the brand and without expiry, forever. Once per owner:
+ * unlocks the newest locked card. Runs when the third valid referral arrives, or when a new
+ * card is created after reaching the goal without a card to reward.
+ */
 export async function rewardReferralCard(ownerId: string) {
+  const [already] = await db
+    .select({ id: schema.projects.id })
+    .from(schema.projects)
+    .where(and(eq(schema.projects.ownerId, ownerId), eq(schema.projects.unlockMethod, "referrals")))
+    .limit(1);
+  if (already) return false;
   const [card] = await db
     .select({ id: schema.projects.id })
     .from(schema.projects)
@@ -80,7 +89,6 @@ export async function rewardReferralCard(ownerId: string) {
     .orderBy(desc(schema.projects.createdAt))
     .limit(1);
   if (!card) return false;
-  const until = new Date(Date.now() + REFERRAL_DAYS * 24 * 60 * 60 * 1000);
-  await unlockProject(card.id, "referrals", until);
+  await unlockProject(card.id, "referrals", null);
   return true;
 }
