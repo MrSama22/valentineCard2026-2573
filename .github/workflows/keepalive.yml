@@ -1,0 +1,19 @@
+# Pings the health check so the free Render service does not fall asleep before OAuth callbacks.
+# Render suspends a free service after ~15 minutes without traffic; GitHub Actions can run every
+# 5 minutes at best, so this uses 10. Set the repository variable WEBSITE_URL when a custom domain
+# is connected (Settings -> Secrets and variables -> Actions -> Variables).
+name: Mantener despierto el servidor
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping al health check
+        env:
+          SITE: ${{ vars.WEBSITE_URL || 'https://valentinecard2026-2573.onrender.com' }}
+        run: curl -fsS --max-time 25 --retry 2 "${SITE}/api/health"
