@@ -32,6 +32,8 @@ export type CardViewProps = {
   musicUrl?: string | null;
   sealed?: boolean;
   hearts?: boolean;
+  /** Preview of a locked card: prepaid pieces (ornament, room sound) show a lock. */
+  premiumLocked?: boolean;
 };
 
 /** Turns the public card fields into the draft the shared card renders from. Fills defaults for anything missing. */
@@ -77,7 +79,7 @@ export function propsToDraft(p: CardViewProps): CardDraft {
 }
 
 /** The props the reader's card takes, built from the editor draft. */
-export function draftToCardViewProps(d: CardDraft, showBrand: boolean): CardViewProps {
+export function draftToCardViewProps(d: CardDraft, showBrand: boolean, premiumLocked = false): CardViewProps {
   return {
     senderName: d.senderName || "Tu nombre",
     recipientName: d.recipientName || "Para…",
@@ -87,6 +89,7 @@ export function draftToCardViewProps(d: CardDraft, showBrand: boolean): CardView
     template: d.template,
     countdown: d.countdown,
     showBrand,
+    premiumLocked,
     togetherSince: d.togetherSince || null,
     coupons: d.coupons,
     photoLayout: d.photoLayout,
@@ -105,7 +108,14 @@ export function draftToCardViewProps(d: CardDraft, showBrand: boolean): CardView
 
 /** The reader's view of a card. Same component the editor uses, locked to read mode. */
 export function CardView(props: CardViewProps) {
-  return <Letter value={propsToDraft(props)} mode="read" showBrand={props.showBrand} />;
+  return (
+    <Letter
+      value={propsToDraft(props)}
+      mode="read"
+      showBrand={props.showBrand}
+      premiumLocked={props.premiumLocked}
+    />
+  );
 }
 
 /** Deterministic pseudo-random in [0, 1), so the rain looks the same on every render. */

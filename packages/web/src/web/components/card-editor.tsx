@@ -64,8 +64,8 @@ export function StyleDrawer({ draft, onChange }: { draft: CardDraft; onChange: (
   return (
     <div className="space-y-8 font-sans">
       <p className="rounded-2xl border border-dashed border-[#D9A441]/60 bg-[#D9A441]/5 px-4 py-3 text-sm text-[#6E5A4E]">
-        Lo marcado como <span className="text-[#8E2433]">Prepago</span> se configura libremente y se ve en tu
-        vista previa; en el link compartido aparece cuando desbloqueas la carta.
+        Lo marcado como <span className="text-[#8E2433]">Prepago</span> se ve en tu vista previa con candado; en
+        el link compartido aparece cuando desbloqueas la carta (con pago único o invitando a 3 personas).
       </p>
       <section className="space-y-3">
         <h3 className="text-sm text-[#6E5A4E]">Tema</h3>
